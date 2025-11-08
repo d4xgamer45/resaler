@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Resellers • Ultra UI (Admin)</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"/>
+  <style>
+    :root{--radius:14px;--card-blur:14px;--shadow-2:0 20px 60px rgba(0,0,0,.12);--bg:#f5f7fb;--bg-soft:#eef1f7;--surface:rgba(255,255,255,.82);--text:#0e1116;--text-soft:#5b6472;--glass-border:rgba(255,255,255,.28);--brand-500:#6366f1;--accent-1:#22d3ee;--btn-glow:0 10px 30px rgba(99,102,241,.35);--grad-1: linear-gradient(135deg,#6366f1,#22d3ee 60%,#06b6d4)}
+    [data-theme="dark"]{--bg:#0b0f14;--bg-soft:#0f141b;--surface:rgba(18,22,29,.78);--text:#e7ecf3;--glass-border:rgba(255,255,255,.12)}
+    body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:radial-gradient(1200px 800px at 10% -10%,var(--brand-500) 0%,transparent 35%),radial-gradient(1000px 700px at 120% 10%,var(--accent-1) 0%,transparent 35%),linear-gradient(180deg,var(--bg),var(--bg-soft) 40%,var(--bg));color:var(--text)}
+    .header{position:sticky;top:0;z-index:1000;backdrop-filter:blur(12px);background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.02));border-bottom:1px solid rgba(255,255,255,.08)}
+    .header-inner{max-width:1200px;margin:0 auto;padding:14px 18px;display:flex;align-items:center;justify-content:space-between;gap:14px}
+    .brand{display:flex;gap:10px;align-items:center;font-weight:800;background:var(--grad-1);-webkit-background-clip:text;color:transparent}
+    .layout{display:grid;grid-template-columns:270px 1fr;max-width:1200px;margin:18px auto;gap:18px;padding:0 18px}
+    @media (max-width:980px){.layout{grid-template-columns:1fr}}
+    .sidebar{position:sticky;top:14px;background:var(--surface);border:1px solid var(--glass-border);border-radius:14px;backdrop-filter:blur(14px);overflow:hidden}
+    .side-item{display:flex;gap:12px;align-items:center;padding:12px 14px;color:var(--text-soft);text-decoration:none;border-bottom:1px solid rgba(255,255,255,.06)}
+    .side-item:last-child{border-bottom:none}.side-item.active,.side-item:hover{color:var(--text);background:linear-gradient(90deg,rgba(99,102,241,.12),transparent 60%)}
+    .card{background:var(--surface);border:1px solid var(--glass-border);border-radius:16px;box-shadow:var(--shadow-2);padding:16px;backdrop-filter:blur(16px)}
+    .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:12px 0}
+    .stat{position:relative;padding:16px;border:1px solid var(--glass-border);border-radius:12px;background:linear-gradient(0deg,rgba(255,255,255,.08),rgba(255,255,255,.02))}
+    .search{display:flex;gap:8px;align-items:center;padding:8px 12px;border:1px solid var(--glass-border);border-radius:999px;background:var(--surface)}
+    .res-list{display:flex;flex-direction:column;gap:12px;margin-top:12px}
+    .res-card{border:1px solid var(--glass-border);border-radius:12px;padding:14px;background:linear-gradient(0deg,rgba(255,255,255,.08),rgba(255,255,255,.02))}
+    .res-head{display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid rgba(255,255,255,.08);padding-bottom:10px;margin-bottom:10px}
+    .badge{display:inline-flex;gap:6px;align-items:center;padding:6px 10px;border-radius:999px;font-weight:800;font-size:.78rem;border:1px solid var(--glass-border);background:rgba(255,255,255,.06)}
+    .pill{padding:4px 8px;border-radius:999px;font-weight:800;border:1px solid var(--glass-border);display:inline-block}
+    .pill.green{color:#12d8a0;background:rgba(18,216,160,.14);border-color:rgba(18,216,160,.3)}
+    .pill.blue{color:#22d3ee;background:rgba(34,211,238,.14);border-color:rgba(34,211,238,.3)}
+    .pill.orange{color:#f59e0b;background:rgba(245,158,11,.14);border-color:rgba(245,158,11,.3)}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+    .label{font-size:.82rem;color:var(--text-soft)}.val{font-weight:800}
+    .control{display:flex;align-items:center;gap:10px;background:linear-gradient(0deg,rgba(255,255,255,.08),rgba(255,255,255,.02));border:1px solid var(--glass-border);border-radius:12px;padding:10px}
+    .control input{border:none;outline:none;background:transparent;color:inherit;width:100%}
+    .btn{border:none;color:#fff;padding:10px 14px;border-radius:12px;font-weight:800;background:linear-gradient(135deg,#6366f1,#22d3ee);box-shadow:var(--btn-glow);cursor:pointer}
+    .btn-danger{background:linear-gradient(135deg,#ef4444,#f43f5e)}
+    .row{display:flex;justify-content:space-between;gap:8px;align-items:center}
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div class="header-inner">
+      <div class="brand"><i class="fa-solid fa-people-group"></i><span>Resellers (Admin)</span></div>
+      <div class="theme-select" style="display:flex;align-items:center;gap:8px;padding:6px 10px;border:1px solid var(--glass-border);border-radius:999px;background:var(--surface)">
+        <span style="width:10px;height:10px;border-radius:50%;background:#6366f1"></span>
+        <select id="theme" style="border:none;background:transparent;outline:none;font-weight:700;cursor:pointer">
+          <option value="light">Light</option><option value="dark">Dark</option><option value="amoled">AMOLED</option><option value="neon">Neon</option><option value="sunset">Sunset</option><option value="emerald">Emerald</option><option value="crimson">Crimson</option>
+        </select>
+      </div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <a href="index.html" class="side-item"><i class="fas fa-tachometer-alt"></i><span>Dashboard</span></a>
+      <a href="admin.html" class="side-item"><i class="fas fa-user-plus"></i><span>Add User</span></a>
+      <a href="dashboard.html" class="side-item"><i class="fas fa-users-cog"></i><span>Manage Users</span></a>
+      <a href="resellers.html" class="side-item active"><i class="fas fa-people-group"></i><span>Resellers</span></a>
+      <a href="settings.html" class="side-item"><i class="fas fa-cog"></i><span>Settings</span></a>
+    </aside>
+
+    <main>
+      <h1 style="display:flex;align-items:center;gap:10px;font-weight:800;font-size:1.25rem;"><i class="fa-solid fa-people-group"></i> Reseller Management</h1>
+
+      <!-- Create Reseller -->
+      <section class="card">
+        <h2 style="margin:0 0 8px">Create Reseller</h2>
+        <div class="grid">
+          <div><div class="label">Username</div><div class="control"><i class="fa-solid fa-id-badge"></i><input id="rUser" placeholder="reseller01"/></div></div>
+          <div><div class="label">Password</div><div class="control"><i class="fa-solid fa-key"></i><input id="rPass" placeholder="set a password"/></div></div>
+          <div><div class="label">Starting Credit</div><div class="control"><i class="fa-solid fa-coins"></i><input id="rCred" type="number" min="0" step="1" placeholder="0"/></div></div>
+          <div style="display:flex;align-items:flex-end"><button id="createBtn" class="btn"><i class="fa-solid fa-plus"></i> Create</button></div>
+        </div>
+        <div id="createMsg" style="margin-top:8px;color:#5b6472"></div>
+      </section>
+
+      <!-- Stats -->
+      <section class="stats">
+        <div class="stat"><h3>Total Resellers</h3><p id="resCount">0</p></div>
+        <div class="stat"><h3>Total Created (All)</h3><p id="totalCreated">0</p></div>
+        <div class="stat"><h3>Total Logins (All)</h3><p id="totalLogins">0</p></div>
+      </section>
+
+      <!-- List -->
+      <section class="card">
+        <div class="row">
+          <div class="search"><i class="fa-solid fa-search" style="color:#5b6472"></i><input id="searchInput" placeholder="Search reseller username…" style="border:none;outline:none;background:transparent;color:inherit;width:220px"></div>
+          <button id="refreshBtn" class="btn"><i class="fa-solid fa-rotate"></i> Refresh</button>
+        </div>
+        <div id="list" class="res-list" style="margin-top:12px">
+          <div class="res-card"><div class="res-head"><strong>Loading…</strong></div></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module">
+    import { db } from "./firebase-config.js";
+    import { ref, get, set, update, onValue } from "https://www.gstatic.com/firebasejs/11.9.1/firebase-database.js";
+
+    const htmlEl=document.documentElement, themeSel=document.getElementById('theme');
+    const savedTheme=localStorage.getItem('ui-theme'); if(savedTheme){htmlEl.setAttribute('data-theme',savedTheme); themeSel.value=savedTheme;}
+    themeSel.addEventListener('change',()=>{htmlEl.setAttribute('data-theme',themeSel.value); localStorage.setItem('ui-theme', themeSel.value);});
+
+    const listEl=document.getElementById('list');
+    const searchInput=document.getElementById('searchInput');
+    const refreshBtn=document.getElementById('refreshBtn');
+    const resCountEl=document.getElementById('resCount');
+    const totalCreatedEl=document.getElementById('totalCreated');
+    const totalLoginsEl=document.getElementById('totalLogins');
+
+    const rUser=document.getElementById('rUser');
+    const rPass=document.getElementById('rPass');
+    const rCred=document.getElementById('rCred');
+    const createBtn=document.getElementById('createBtn');
+    const createMsg=document.getElementById('createMsg');
+
+    let resellers={}; let users={};
+
+    onValue(ref(db,'resellers'), (snap)=>{ resellers=snap.val()||{}; render(); });
+    onValue(ref(db,'userinfo'), (snap)=>{ users=snap.val()||{}; render(); });
+
+    refreshBtn.addEventListener('click', ()=>render());
+    searchInput.addEventListener('input', ()=>render());
+
+    // Create reseller
+    createBtn.addEventListener('click', async ()=>{
+      const u=(rUser.value||'').trim();
+      const p=(rPass.value||'').trim();
+      const c=Number(rCred.value||0);
+      if(!u || !p || c<0) { createMsg.textContent='Enter username, password and non-negative credit.'; return; }
+      try{
+        const rRef = ref(db, 'resellers/'+u);
+        const ex = await get(rRef);
+        if (ex.exists()){ createMsg.textContent='Reseller already exists'; return; }
+        await set(rRef, { password:p, credit:c, createdCount:0, loginCount:0, lastLogin:'' });
+        rUser.value=''; rPass.value=''; rCred.value='';
+        createMsg.textContent='Reseller created!';
+        setTimeout(()=>createMsg.textContent='',2000);
+      }catch(err){ createMsg.textContent='Error: '+err.message; }
+    });
+
+    function render(){
+      const q=(searchInput.value||'').toLowerCase().trim();
+      const ids=Object.keys(resellers).filter(id=>id.toLowerCase().includes(q)).sort();
+
+      let totalCreated=0,totalLogins=0;
+      ids.forEach(id=>{ totalCreated+=Number(resellers[id]?.createdCount||0); totalLogins+=Number(resellers[id]?.loginCount||0); });
+      resCountEl.textContent=ids.length; totalCreatedEl.textContent=totalCreated; totalLoginsEl.textContent=totalLogins;
+
+      if(!ids.length){ listEl.innerHTML=`<div class="res-card"><div class="res-head"><strong>No resellers found</strong></div></div>`; return; }
+
+      listEl.innerHTML='';
+      ids.forEach(id=>{
+        const r=resellers[id]||{};
+        const myUsers=Object.entries(users).filter(([uname,u])=>(u?.createdBy||'')===id).map(([uname])=>uname);
+        const el=document.createElement('div');
+        el.className='res-card';
+        el.innerHTML=`
+          <div class="res-head">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+              <span class="badge"><i class="fa-solid fa-id-badge"></i> ${esc(id)}</span>
+              <span class="pill" style="border-color:rgba(18,216,160,.3);color:#12d8a0;background:rgba(18,216,160,.14)">Credit: <input id="cred-${css(id)}" type="number" min="0" step="1" value="${Number(r.credit||0)}" style="width:90px;background:transparent;border:none;color:inherit"/></span>
+              <span class="pill blue">Users: ${Number(r.createdCount||0)}</span>
+              <span class="pill orange">Logins: ${Number(r.loginCount||0)}</span>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center">
+              <div class="control"><i class="fa-solid fa-key"></i><input id="pass-${css(id)}" placeholder="new password (leave to keep)" /></div>
+              <button class="btn" data-save="${css(id)}"><i class="fa-solid fa-floppy-disk"></i> Save</button>
+              <button class="btn btn-danger" data-del="${css(id)}"><i class="fa-solid fa-trash"></i></button>
+            </div>
+          </div>
+          <div class="grid">
+            <div><div class="label">Last Login</div><div class="val">${esc(r.lastLogin||'—')}</div></div>
+            <div><div class="label">Live Users by this Reseller</div><div class="val">${myUsers.length}</div></div>
+          </div>
+        `;
+        listEl.appendChild(el);
+
+        el.querySelector(`[data-save="${css(id)}"]`).addEventListener('click', async ()=>{
+          try{
+            const newCred = Number(document.getElementById(`cred-${css(id)}`).value||0);
+            const newPass = (document.getElementById(`pass-${css(id)}`).value||'').trim();
+            const payload = {
+              credit: newCred,
+              createdCount: Number(r.createdCount||0),
+              loginCount: Number(r.loginCount||0),
+              lastLogin: r.lastLogin || ''
+            };
+            payload.password = newPass ? newPass : (r.password || '');
+            await set(ref(db, 'resellers/'+id), payload);
+            toast('Saved', true);
+          }catch(err){ toast('Save failed: '+err.message, false); }
+        });
+
+        el.querySelector(`[data-del="${css(id)}"]`).addEventListener('click', async ()=>{
+          if(!confirm(`Delete reseller ${id}?`)) return;
+          try{ await set(ref(db, 'resellers/'+id), null); toast('Deleted', true); }
+          catch(err){ toast('Delete failed: '+err.message, false); }
+        });
+      });
+    }
+
+    function toast(text, ok){
+      const div=document.createElement('div');
+      div.textContent=text;
+      div.style.position='fixed'; div.style.bottom='18px'; div.style.right='18px';
+      div.style.padding='10px 14px'; div.style.borderRadius='12px'; div.style.color='#fff';
+      div.style.background = ok ? 'linear-gradient(135deg,#10b981,#22d3ee)' : 'linear-gradient(135deg,#ef4444,#f43f5e)';
+      div.style.zIndex = '999';
+      document.body.appendChild(div);
+      setTimeout(()=>div.remove(),2200);
+    }
+
+    function css(s=''){return String(s).replace(/[^a-zA-Z0-9_-]/g,'_')}
+    function esc(s=''){return String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'","&#039;')}
+  </script>
+</body>
+</html>

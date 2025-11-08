@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Reseller Login • Ultra UI</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"/>
+  <style>
+    :root{--bg:#0b0f14;--surface:rgba(18,22,29,.78);--text:#e7ecf3;--muted:#9aa3b2;--brand:#6366f1;--accent:#22d3ee;--ring:0 0 0 3px rgba(99,102,241,.3);--border:rgba(255,255,255,.12)}
+    body{margin:0;font-family:Inter,system-ui,Segoe UI,Roboto,Arial;background:
+      radial-gradient(900px 600px at 10% -10%, rgba(99,102,241,.35), transparent 40%),
+      radial-gradient(900px 600px at 120% 10%, rgba(34,211,238,.35), transparent 40%), #0b0f14;
+      color:var(--text);min-height:100dvh;display:grid;place-items:center;padding:24px}
+    .card{width:min(440px,100%);background:var(--surface);border:1px solid var(--border);border-radius:18px;backdrop-filter: blur(14px);
+      box-shadow:0 30px 80px rgba(0,0,0,.25);padding:22px}
+    h1{margin:0 0 6px;font-size:1.4rem;display:flex;gap:10px;align-items:center;background:linear-gradient(135deg,#6366f1,#22d3ee);-webkit-background-clip:text;color:transparent}
+    p.sub{margin:0 0 16px;color:var(--muted);font-size:.95rem}
+    .field{margin:10px 0}
+    .label{font-weight:700;margin-bottom:6px;display:block}
+    .control{display:flex;align-items:center;gap:10px;background:linear-gradient(0deg,rgba(255,255,255,.06),rgba(255,255,255,.02));border:1px solid var(--border);border-radius:12px;padding:12px}
+    .control input{border:none;outline:none;background:transparent;color:var(--text);width:100%}
+    .btn{width:100%;margin-top:14px;border:none;border-radius:12px;padding:12px 14px;font-weight:800;color:#fff;cursor:pointer;
+      background:linear-gradient(135deg,#6366f1,#22d3ee);box-shadow:0 10px 30px rgba(99,102,241,.35)}
+    .foot{display:flex;justify-content:space-between;align-items:center;margin-top:10px;color:var(--muted);font-size:.9rem}
+    .alert{margin-top:10px;border-radius:12px;padding:10px;font-weight:700;display:none}
+    .alert.show{display:block}.alert.error{color:#ff8aa0;border:1px solid rgba(244,63,94,.35);background:rgba(244,63,94,.08)}
+    .alert.ok{color:#34d399;border:1px solid rgba(16,185,129,.35);background:rgba(16,185,129,.08)}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1><i class="fa-solid fa-user-tie"></i> Reseller Login</h1>
+    <p class="sub">Login with your Reseller <b>Username</b> & <b>Password</b> (created by Admin).</p>
+
+    <div class="field">
+      <label class="label" for="rid">Username</label>
+      <div class="control"><i class="fa-solid fa-user"></i><input id="rid" placeholder="e.g. reseller01"/></div>
+    </div>
+
+    <div class="field">
+      <label class="label" for="pwd">Password</label>
+      <div class="control"><i class="fa-solid fa-key"></i><input id="pwd" type="password" placeholder="Your password"/></div>
+    </div>
+
+    <button id="loginBtn" class="btn"><i class="fa-solid fa-right-to-bracket"></i> Login</button>
+    <div id="msg" class="alert"></div>
+
+    <div class="foot">
+      <span id="maint"></span>
+      <a href="index.html" style="color:#9aa3b2;text-decoration:none"><i class="fa-solid fa-arrow-left"></i> Back to Admin</a>
+    </div>
+  </div>
+
+  <script type="module">
+    import { db } from "./firebase-config.js";
+    import { ref, get, set, onValue } from "https://www.gstatic.com/firebasejs/11.9.1/firebase-database.js";
+
+    const ridEl = document.getElementById('rid');
+    const pwdEl = document.getElementById('pwd');
+    const btn = document.getElementById('loginBtn');
+    const msg = document.getElementById('msg');
+    const maintEl = document.getElementById('maint');
+
+    onValue(ref(db,'settings/maintenanceMode'), s=>{
+      const on = !!s.val();
+      maintEl.textContent = on ? 'Maintenance: ON' : 'Maintenance: OFF';
+    });
+
+    const pad = n => n.toString().padStart(2,'0');
+    function banner(text, ok){
+      msg.textContent = text;
+      msg.className = `alert show ${ok?'ok':'error'}`;
+    }
+
+    btn.addEventListener('click', async ()=>{
+      const id = (ridEl.value||'').trim();
+      const pw = (pwdEl.value||'').trim();
+      if(!id || !pw) return banner('Enter username & password', false);
+
+      try{
+        const rRef = ref(db, 'resellers/'+id);
+        const snap = await get(rRef);
+        if(!snap.exists()){
+          return banner('Reseller not found. Ask admin to create your account.', false);
+        }
+        const data = snap.val() || {};
+        if ((data.password||'') !== pw){
+          return banner('Invalid password', false);
+        }
+        // success → save, bump loginCount + lastLogin
+        localStorage.setItem('resellerId', id);
+        const now = new Date();
+        const lastLogin = `${pad(now.getDate())}-${pad(now.getMonth()+1)}-${now.getFullYear()} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+        await set(rRef, {
+          credit: Number(data.credit||0),
+          createdCount: Number(data.createdCount||0),
+          loginCount: Number(data.loginCount||0)+1,
+          lastLogin,
+          password: data.password // keep same
+        });
+        banner('Login successful! Redirecting…', true);
+        setTimeout(()=> location.href = 'reseller-home.html', 600);
+      }catch(err){
+        banner('Error: '+err.message, false);
+      }
+    });
+  </script>
+</body>
+</html>33, 0.1);
+      color: var(--danger);
+    }
+
+    .user-status i {
+      font-size: 0.5rem;
+    }
+
+    .user-details {
+      font-size: 0.85rem;
+      color: var(--gray);
+    }
+
+    .user-detail {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 5px;
+    }
+
+    .user-detail strong {
+      color: var(--dark);
+    }
+
+    /* Avatar Styles */
+    .user-avatar img {
+      object-fit: cover;
+    }
+
+    .rounded-circle {
+      border-radius: 50%;
+    }
+
+    /* Loading State */
+    .loading {
+      padding: 20px;
+      text-align: center;
+      color: var(--gray);
+    }
+
+    /* Maintenance Mode Overlay */
+    .maintenance-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(255, 255, 255, 0.95);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      z-index: 2000;
+      text-align: center;
+    }
+
+    .maintenance-overlay h2 {
+      font-size: 2rem;
+      color: var(--primary);
+      margin-bottom: 20px;
+    }
+
+    .maintenance-overlay p {
+      font-size: 1.1rem;
+      color: var(--gray);
+      max-width: 500px;
+    }
+
+
+    /* Responsive Styles */
+    @media (max-width: 768px) {
+      .sidebar {
+        left: -250px;
+      }
+      .sidebar.active {
+        left: 0;
+      }
+      .main-content {
+        margin-left: 0;
+      }
+      
+      .user-list {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div class="container">
+      <div class="header-left">
+        <button class="btn btn-icon" id="sidebarToggle">
+          <i class="fas fa-bars"></i>
+        </button>
+        <h1 class="header-title">
+          <i class="fas fa-tachometer-alt"></i>
+          <span>Admin Dashboard</span>
+        </h1>
+      </div>
+      <div class="header-actions">
+        <button class="btn btn-icon">
+          <i class="fas fa-bell"></i>
+        </button>
+        <div class="user-avatar">
+          <img src="logo.png" alt="Admin" width="40" height="40" class="rounded-circle">
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <aside class="sidebar" id="sidebar">
+    <ul class="sidebar-menu">
+      <li class="sidebar-item">
+        <a href="index.html" class="sidebar-link active">
+          <i class="fas fa-tachometer-alt"></i>
+          <span>Dashboard</span>
+        </a>
+      </li>
+      <li class="sidebar-item">
+        <a href="admin.html" class="sidebar-link">
+          <i class="fas fa-user-plus"></i>
+          <span>Add User</span>
+        </a>
+      </li>
+      <li class="sidebar-item">
+        <a href="dashboard.html" class="sidebar-link">
+          <i class="fas fa-users-cog"></i>
+          <span>Manage Users</span>
+        </a>
+      </li>
+      <li class="sidebar-item">
+        <a href="settings.html" class="sidebar-link">
+          <i class="fas fa-cog"></i>
+          <span>Settings</span>
+        </a>
+      </li>
+    </ul>
+  </aside>
+
+  <main class="main-content" id="mainContent">
+    <div class="container">
+      <h1 class="page-title">
+        <i class="fas fa-tachometer-alt"></i>
+        Dashboard Overview
+      </h1>
+      
+      <div class="stats-grid">
+        <div class="stat-card">
+          <h3>Total Users</h3>
+          <p id="totalUsers">0</p>
+          <i class="fas fa-users stat-icon"></i>
+        </div>
+        <div class="stat-card">
+          <h3>Active Users</h3>
+          <p id="activeUsers">0</p>
+          <i class="fas fa-user-check stat-icon"></i>
+        </div>
+        <div class="stat-card">
+          <h3>Inactive Users</h3>
+          <p id="inactiveUsers">0</p>
+          <i class="fas fa-user-slash stat-icon"></i>
+        </div>
+        <div class="stat-card">
+          <h3>Today's Logins</h3>
+          <p id="todayLogins">0</p>
+          <i class="fas fa-sign-in-alt stat-icon"></i>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>User List</h2>
+        <div id="userList" class="user-list">
+          <div class="loading">
+            <i class="fas fa-spinner fa-spin"></i> Loading users...
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <div id="maintenanceOverlay" class="maintenance-overlay" style="display: none;">
+    <h2><i class="fas fa-tools"></i> Site Under Maintenance</h2>
+    <p>We're currently performing some essential updates to improve your experience. We apologize for any inconvenience and appreciate your patience.</p>
+    <p>Please check back shortly.</p>
+  </div>
+
+  <script type="module">
+    import { db } from "./firebase-config.js";
+    import { ref, onValue } from "https://www.gstatic.com/firebasejs/11.9.1/firebase-database.js";
+
+    // Toggle sidebar
+    const sidebarToggle = document.getElementById('sidebarToggle');
+    const sidebar = document.getElementById('sidebar');
+    const mainContent = document.getElementById('mainContent');
+
+    sidebarToggle.addEventListener('click', () => {
+      sidebar.classList.toggle('active');
+      mainContent.classList.toggle('full-width');
+    });
+
+    // Check for maintenance mode
+    const maintenanceOverlay = document.getElementById('maintenanceOverlay');
+    const settingsRef = ref(db, 'settings/maintenanceMode');
+    onValue(settingsRef, (snapshot) => {
+      const inMaintenance = snapshot.val();
+      if (inMaintenance) {
+        maintenanceOverlay.style.display = 'flex';
+        // Hide main content and sidebar if in maintenance (optional, based on desired behavior)
+        document.querySelector('.header').style.display = 'none';
+        sidebar.style.display = 'none';
+        mainContent.style.display = 'none';
+      } else {
+        maintenanceOverlay.style.display = 'none';
+        document.querySelector('.header').style.display = 'flex';
+        sidebar.style.display = 'block';
+        mainContent.style.display = 'block';
+        loadUserData(); // Load data only when not in maintenance
+      }
+    });
+
+    // Load user stats and list
+    function loadUserData() {
+      const usersRef = ref(db, 'userinfo/');
+      onValue(usersRef, (snapshot) => {
+        const data = snapshot.val();
+        let total = 0;
+        let active = 0;
+        let inactive = 0;
+        let todayLogins = 0; // This needs to be implemented with actual login tracking
+
+        if (data) {
+          // Update stats
+          Object.values(data).forEach(user => {
+            total++;
+            if (user.status === 'active') {
+              active++;
+            } else {
+              inactive++;
+            }
+            // For 'Today's Logins', you would need to track actual login events
+            // and store timestamps in your database. This is a placeholder.
+            // For now, it will always be 0.
+          });
+
+          // Update user list
+          renderUserList(data);
+        } else {
+          document.getElementById('userList').innerHTML = '<div class="no-users">No users found</div>';
+        }
+
+        document.getElementById('totalUsers').textContent = total;
+        document.getElementById('activeUsers').textContent = active;
+        document.getElementById('inactiveUsers').textContent = inactive;
+        document.getElementById('todayLogins').textContent = todayLogins;
+      });
+    }
+
+    function renderUserList(users) {
+      const userListEl = document.getElementById('userList');
+      
+      if (!users || Object.keys(users).length === 0) {
+        userListEl.innerHTML = '<div class="no-users">No users found</div>';
+        return;
+      }
+
+      userListEl.innerHTML = '';
+      
+      Object.entries(users).forEach(([username, user]) => {
+        const userCard = document.createElement('div');
+        userCard.className = 'user-card';
+        userCard.innerHTML = `
+          <div class="user-header">
+            <h3>${username}</h3>
+            <span class="user-status ${user.status}">
+              <i class="fas fa-circle"></i> ${user.status}
+            </span>
+          </div>
+          <div class="user-details">
+            <div class="user-detail">
+              <strong>Valid Until:</strong>
+              <span>${user.validity || 'N/A'}</span>
+            </div>
+            <div class="user-detail">
+              <strong>Access:</strong>
+              <span>${user.access === '∞' ? 'Unlimited Devices' : '1 Device'}</span>
+            </div>
+            <div class="user-detail">
+              <strong>Registered:</strong>
+              <span>${user.rgtime || 'N/A'}</span>
+            </div>
+          </div>
+        `;
+        userListEl.appendChild(userCard);
+      });
+    }
+
+    // Initial load will happen after maintenance check
+  </script>
+</body>
+</html>
